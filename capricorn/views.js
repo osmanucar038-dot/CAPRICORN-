@@ -1,4 +1,4 @@
-/* CORPUS ekranları */
+/* Capricorn ekranları */
 const NAV=[["bugun","Bugün","today"],["deneme","Denemeler","chart"],["konu","Konular","stack"],["ajanda","Ajanda","cal"],["tekrar","Tekrar","redo"]];
 const V={};
 const hd=(t,s="")=>`<div class="hd"><h1>${t}</h1>${s?`<p>${s}</p>`:""}</div>`;

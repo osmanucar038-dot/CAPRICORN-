@@ -1,6 +1,6 @@
-/* CORPUS açılış, çizim ve veri dinleme */
+/* Capricorn açılış, çizim ve veri dinleme */
 function head(){const on=TM?`<button class="gb tm" data-a="timer" aria-label="Odak sayacı">${ic("timer")}<span id="tmv" class="num">${mmss(tmS())}</span></button>`:"";$("barBtns").innerHTML=`${on}<button class="gb" data-a="add" aria-label="Ekle">${ic("plus")}</button><button class="gb" data-a="settings" aria-label="Ayarlar">${ic("gear")}</button>`}
-function nav(){const n={tekrar:dfDue().length},L=NAV.map(([k,l,i])=>`<a href="#${k}" ${S.view===k?'aria-current="page"':""}>${ic(i)}<span>${l}</span>${n[k]?`<b class="bd">${n[k]}</b>`:""}</a>`).join("");$("tabs").innerHTML=L;const d=diffD(yks(),today());$("side").innerHTML=`<b>CORPUS</b>${L}${d>0?`<div class="cd"><b>${d}</b>YKS'ye kalan gün</div>`:""}`}
+function nav(){const n={tekrar:dfDue().length},L=NAV.map(([k,l,i])=>`<a href="#${k}" ${S.view===k?'aria-current="page"':""}>${ic(i)}<span>${l}</span>${n[k]?`<b class="bd">${n[k]}</b>`:""}</a>`).join("");$("tabs").innerHTML=L;const d=diffD(yks(),today());$("side").innerHTML=`<b>Capricorn</b>${L}${d>0?`<div class="cd"><b>${d}</b>YKS'ye kalan gün</div>`:""}`}
 let shown="";
 function render(){if(!S.ready)return;const m=$("main"),a=document.activeElement,f=a&&m.contains(a)&&a.id?[a.id,a.selectionStart,a.selectionEnd]:null,sx=[...m.querySelectorAll(".scroll")].map(e=>e.scrollLeft);
   for(const k in CH)delete CH[k];hideTip();

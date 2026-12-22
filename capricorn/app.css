@@ -1,4 +1,4 @@
-/* CORPUS — Apple sistem görünümü. Renkler ve yazı ölçüleri HIG sistem değerleri. */
+/* Capricorn — Apple sistem görünümü. Renkler ve yazı ölçüleri HIG sistem değerleri. */
 :root{color-scheme:dark;
 --bg:#000;--c1:#1c1c1e;--c2:#2c2c2e;--c3:#3a3a3c;--sheet:#1c1c1e;--sheetc:#2c2c2e;
 --ink:#fff;--mut:rgba(235,235,245,.62);--dim:rgba(235,235,245,.34);--line:rgba(84,84,88,.6);--fill:rgba(118,118,128,.26);

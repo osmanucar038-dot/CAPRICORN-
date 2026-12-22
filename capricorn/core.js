@@ -1,4 +1,4 @@
-/* CORPUS çekirdek: durum, veri, hesaplar. Veri şeması eski konsolla birebir aynıdır:
+/* Capricorn çekirdek: durum, veri, hesaplar. Veri şeması eski konsolla birebir aynıdır:
    exams/{id}  log/{gün}  plan/{gün}  defter/{id}  meta/config  meta/space
    Yeni eklenenler: meta/app (hedefler, ayarlar)  review/{hafta başı} */
 const S={exams:[],log:[],plans:[],defter:[],reviews:[],cfg:{series:[]},app:{},space:null,db:null,ready:false,live:false,
