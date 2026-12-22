@@ -162,7 +162,7 @@ const A={},C={};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const i=t.dataset.a.indexOf("~"),k=i<0?t.dataset.a:t.dataset.a.slice(0,i);A[k]?.(i<0?"":t.dataset.a.slice(i+1),t,e)});
 document.addEventListener("change",e=>{const t=e.target,a=t.dataset?.c;if(!a)return;const i=a.indexOf("~");C[i<0?a:a.slice(0,i)]?.(i<0?"":a.slice(i+1),t)});
 /* sayfa: her çağrı kendi <dialog>'unu açar, üst üste binebilir */
-function sheet({title,body,ok,okL="Kaydet",left="Kapat",cls="",mount,close}){const d=document.createElement("dialog");d.className=cls;d.setAttribute("aria-label",title);d.tabIndex=-1;d.autofocus=true;
+function sheet({title,body,ok,okL="Kaydet",left="Kapat",cls="",mount,close,draft}){const dk="capricorn-draft:"+draft,d=document.createElement("dialog");d.className=cls;d.setAttribute("aria-label",title);d.tabIndex=-1;d.autofocus=true;
   d.innerHTML=`<div class="dh"><button type="button" data-x>${ok?(left==="Kapat"?"Vazgeç":left):left}</button><strong>${esc(title)}</strong>${ok?`<button type="button" class="go">${okL}</button>`:"<span></span>"}</div><div class="db"></div>`;
   const b=d.querySelector(".db");d.set=h=>{const y=b.scrollTop;d.ok=ok;b.innerHTML=h;b.scrollTop=y;mountCharts(b);d.onset?.()};d.body=b;d.q=s=>b.querySelector(s);d.val=n=>{const x=b.querySelector(`[name="${n}"]`);return x?(x.type==="checkbox"?x.checked:x.value.trim()):""};
   /* kaydedilmemiş değişiklik varken kapatma sorar; başlığı aşağı çekmek de kapatır */
@@ -170,8 +170,12 @@ function sheet({title,body,ok,okL="Kaydet",left="Kapat",cls="",mount,close}){con
   b.addEventListener("input",()=>{d.dirty=true});d.addEventListener("cancel",e=>{if(e.target===d){e.preventDefault();leave()}});
   const dh=d.querySelector(".dh");let y0=null;dh.onpointerdown=e=>{if(!e.target.closest("button")){y0=e.clientY;dh.setPointerCapture(e.pointerId)}};dh.onpointermove=e=>{if(y0!=null)d.style.translate=`0 ${Math.max(0,e.clientY-y0)}px`};dh.onpointerup=dh.onpointercancel=e=>{if(y0==null)return;const m=e.clientY-y0;y0=null;d.style.translate="";if(e.type==="pointerup"&&m>90)leave()};
   d.querySelector("[data-x]").onclick=leave;const go=d.querySelector(".go");if(go)go.onclick=async()=>{go.disabled=true;try{if(await ok(d)!==false)d.close()}finally{go.disabled=false}};
-  d.addEventListener("click",e=>{if(e.target===d&&!ok)d.close()});d.addEventListener("close",()=>{d.remove();close?.();render()});
-  document.body.appendChild(d);d.showModal();d.focus();d.set(typeof body==="function"?body(d):body);mount?.(d);return d}
+  d.addEventListener("click",e=>{if(e.target===d&&!ok)d.close()});d.addEventListener("close",()=>{d.remove();if(draft)try{localStorage.removeItem(dk)}catch(e){}close?.();render()});
+  document.body.appendChild(d);d.showModal();d.focus();d.set(typeof body==="function"?body(d):body);mount?.(d);
+  /* taslak: sayfa arka planda kapanırsa yazı kaybolmaz; kaydedince ya da bilerek kapatınca silinir */
+  if(draft){const T=[...b.querySelectorAll("textarea")],base=T.map(t=>t.value);try{const o=JSON.parse(localStorage.getItem(dk));if(o&&JSON.stringify(o.base)===JSON.stringify(base)&&o.v.length===T.length){T.forEach((t,i)=>{t.value=o.v[i];t.dispatchEvent(new Event("input",{bubbles:true}))});toast("Yarım kalan yazın geri geldi")}}catch(e){}
+    b.addEventListener("input",()=>{try{localStorage.setItem(dk,JSON.stringify({base,v:T.map(t=>t.value)}))}catch(e){}})}
+  return d}
 const top_=()=>[...document.querySelectorAll("dialog[open]")].at(-1);
 const fr=(l,h,c="")=>`<label class="fr ${c}"><span>${l}</span>${h}</label>`;
 const inp=(n,v,x="")=>`<input name="${n}" id="f-${n}" value="${esc(v??"")}" autocomplete="off" ${x}>`;
