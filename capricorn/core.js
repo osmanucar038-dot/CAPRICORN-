@@ -91,6 +91,8 @@ const planOf=s=>{const p=S.plans.find(p=>p.date===s);if(p||s<today())return p;co
 const splitT=t=>{const x=/^(.*?)\s*\(([^()]*\b(?:sa|dk))\)\s*$/.exec(t||"");return x?[x[1],x[2]]:[t||"",""]};
 /* defter ve fetih */
 const dfDue=()=>S.defter.filter(q=>!q.done&&q.next&&q.next<=today()).sort((a,b)=>a.next.localeCompare(b.next));
+/* öğrenildi denip 30 gündür sorulmayanlar */
+const dfOld=()=>S.defter.filter(q=>q.done&&diffD(today(),(q.reviews||[]).at(-1)?.date||today())>=30);
 const fhDone=m=>(m.testler||[]).length;
 const fhSt=L=>{let t=0,d=0;L.forEach(e=>e.mistakes.forEach(m=>{const a=+m.adet||1;t+=a;d+=Math.min(a,fhDone(m))}));return{t,d}};
 const fhList=(src=S.fsrc)=>S.exams.filter(e=>e.date&&e.date>=(S.cfg.fetihStart||"")&&e.mistakes.length&&(src==="hepsi"||(src==="brans")===(e.kind==="BRANS"))).sort((a,b)=>byDate(b,a));
