@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CORPUS 2</title>
+<meta name="claude:search" content="YKS çalışma konsolu. Günlük plan, TYT/AYT/branş deneme netleri, hedef net takibi, konu durumları, çalışma ajandası, haftalık değerlendirme, yanlış soru defteri ve fetih haritası tek uygulamada. Apple'ın kendi uygulamalarına benzeyen, varsayılan karanlık bir arayüz; açık mod ayarlardan açılır.">
+<meta name="theme-color" content="#000000">
+<script>try{document.documentElement.dataset.mode=localStorage.getItem("corpus2-mode")||"dark"}catch(e){document.documentElement.dataset.mode="dark"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<aside id="side" aria-label="Bölümler"></aside>
+<div id="app">
+  <header id="bar"><strong id="barTitle"></strong><div id="barBtns"></div></header>
+  <main id="main"><div class="load"><i></i><p>Veriler yükleniyor</p></div></main>
+</div>
+<nav id="tabs" aria-label="Bölümler"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" aria-hidden="true"></div>
+<script src="parser.js"></script>
+<script src="core.js"></script>
+<script src="views.js"></script>
+<script src="sheets.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
