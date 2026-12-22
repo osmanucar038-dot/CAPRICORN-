@@ -163,7 +163,11 @@ document.addEventListener("change",e=>{const t=e.target,a=t.dataset?.c;if(!a)ret
 function sheet({title,body,ok,okL="Kaydet",left="Kapat",cls="",mount,close}){const d=document.createElement("dialog");d.className=cls;d.setAttribute("aria-label",title);d.tabIndex=-1;d.autofocus=true;
   d.innerHTML=`<div class="dh"><button type="button" data-x>${ok?(left==="Kapat"?"Vazgeç":left):left}</button><strong>${esc(title)}</strong>${ok?`<button type="button" class="go">${okL}</button>`:"<span></span>"}</div><div class="db"></div>`;
   const b=d.querySelector(".db");d.set=h=>{const y=b.scrollTop;d.ok=ok;b.innerHTML=h;b.scrollTop=y;mountCharts(b);d.onset?.()};d.body=b;d.q=s=>b.querySelector(s);d.val=n=>{const x=b.querySelector(`[name="${n}"]`);return x?(x.type==="checkbox"?x.checked:x.value.trim()):""};
-  d.querySelector("[data-x]").onclick=()=>d.close();const go=d.querySelector(".go");if(go)go.onclick=async()=>{go.disabled=true;try{if(await ok(d)!==false)d.close()}finally{go.disabled=false}};
+  /* kaydedilmemiş değişiklik varken kapatma sorar; başlığı aşağı çekmek de kapatır */
+  const leave=()=>{if(!ok||!d.dirty)return d.close();sheet({title:"Kaydedilmedi",left:"Geri dön",body:`<p class="mut" style="margin:0 6px 16px">Değişikliklerin silinecek.</p><button type="button" class="b r w l" data-drop>Değişiklikleri sil</button>`,mount:q=>{q.querySelector("[data-x]").textContent="Geri dön";q.q("[data-drop]").onclick=()=>{q.close();d.close()}}})};
+  b.addEventListener("input",()=>{d.dirty=true});d.addEventListener("cancel",e=>{if(e.target===d){e.preventDefault();leave()}});
+  const dh=d.querySelector(".dh");let y0=null;dh.onpointerdown=e=>{if(!e.target.closest("button")){y0=e.clientY;dh.setPointerCapture(e.pointerId)}};dh.onpointermove=e=>{if(y0!=null)d.style.translate=`0 ${Math.max(0,e.clientY-y0)}px`};dh.onpointerup=dh.onpointercancel=e=>{if(y0==null)return;const m=e.clientY-y0;y0=null;d.style.translate="";if(e.type==="pointerup"&&m>90)leave()};
+  d.querySelector("[data-x]").onclick=leave;const go=d.querySelector(".go");if(go)go.onclick=async()=>{go.disabled=true;try{if(await ok(d)!==false)d.close()}finally{go.disabled=false}};
   d.addEventListener("click",e=>{if(e.target===d&&!ok)d.close()});d.addEventListener("close",()=>{d.remove();close?.();render()});
   document.body.appendChild(d);d.showModal();d.focus();d.set(typeof body==="function"?body(d):body);mount?.(d);return d}
 const top_=()=>[...document.querySelectorAll("dialog[open]")].at(-1);
