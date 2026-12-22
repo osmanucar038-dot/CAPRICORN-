@@ -71,3 +71,37 @@ function planNote(B) {
   if (!t) return "";
   return `Plan ${hm(t)}${no ? `, ${no} blokta süre yok` : ""}.${L.length ? ` Son ${L.length} çalışma gününün ortalaması ${hm(a)}.` : ""}${L.length && t > a * 1.25 ? " Sığmayabilir, önemli olanı üste al." : ""}`;
 }
+
+/* Emek ve kayıp: son 30 günde çözülen soru ile son 3 TYT ve 3 AYT'de kaçan soru yan yana */
+const EK = [["Türkçe", ["Türkçe"], ["Türkçe"]], ["Matematik", ["Problem", "TYT Matematik", "AYT Matematik"], ["Matematik"]], ["Geometri", ["Geometri"], ["Geometri"]],
+  ["Fizik", ["TYT Fizik", "AYT Fizik"], ["Fizik"]], ["Kimya", ["TYT Kimya", "AYT Kimya"], ["Kimya"]], ["Biyoloji", ["TYT Biyoloji", "AYT Biyoloji"], ["Biyoloji"]],
+  ["Coğrafya", ["Coğrafya"], ["Coğrafya"]], ["Tarih, Felsefe, Din", ["Sosyal"], ["Tarih", "Felsefe", "Din Kültürü"]]];
+function effort() {
+  const last = S.log.filter(d => d.min).at(-1)?.date || today(), from = addD(last, -29), q = {};
+  S.log.filter(d => d.date >= from).forEach(d => (d.items || []).forEach(i => { const k = trk(i); if (k >= 0) q[TR[k].n] = (q[TR[k].n] || 0) + iSoru(i); }));
+  const X = ["TYT", "AYT"].flatMap(k => exOf(k).slice(-3)).flatMap(e => e.scores);
+  return EK.map(([n, t, d]) => { const s = X.filter(x => d.includes(x.ders)); return { n, q: sum(t, x => q[x]), miss: sum(s, x => (+x.y || 0) + (+x.b || 0)), of: sum(s, x => x.soru) }; });
+}
+function effortCard() {
+  const L = effort(), T = sum(L, x => x.q), M = sum(L, x => x.miss);
+  if (!T || !M) return "";
+  const n = k => Math.min(3, exOf(k).length);
+  const low = L.filter(x => x.miss / M > 0.1 && x.miss / M > x.q / T * 1.8).sort((a, b) => b.miss / M - a.miss / M);
+  return `<section class="card"><p class="cap">Emek ve kayıp<span class="fn">son 30 gün</span></p><table class="ek"><thead><tr><th scope="col">Ders</th><th scope="col">Çözülen</th><th scope="col">Kaçan</th></tr></thead><tbody>${[...L].sort((a, b) => b.miss - a.miss).map(x => `<tr><th scope="row">${x.n}</th><td>${nf(x.q)}<small>%${Math.round(x.q / T * 100)}</small></td><td>${x.miss}<small>/ ${x.of}</small></td></tr>`).join("")}</tbody></table><p class="fn" style="margin-top:12px">${low.length ? `Kayıptaki payı, çözülen sorudaki payından belirgin yüksek: ${low.map(x => x.n).join(", ")}. ` : ""}Kaçan, son ${n("TYT")} TYT ve son ${n("AYT")} AYT'deki yanlış ve boş sayısıdır.</p></section>`;
+}
+
+/* Sohbete yapıştırılacak durum raporu */
+function report() {
+  const w = week(wkS(today())), g = gaps().list.filter(x => x.late), L = [`Durum raporu, ${fdL(today())}. YKS'ye ${diffD(yks(), today())} gün.`];
+  for (const k of ["TYT", "AYT"]) {
+    const X = exOf(k).slice(-5); if (!X.length) continue;
+    L.push("", `${k} netleri: ${X.map(e => `${e.name} ${f2(exNet(e))}`).join(", ")}${goalT(k) ? `. Hedef ${f1(goalT(k))}` : ""}`);
+    L.push(`Son ${Math.min(3, X.length)} deneme ortalaması: ${TPL[k].map(([d, n]) => [d, n, lastAvg(k, d)]).filter(x => x[2] != null).map(([d, n, v]) => `${d} ${f2(v)}/${n}`).join(", ")}`);
+    const P = priority(k).slice(0, 6); if (P.length) L.push("Öncelikli konular:", ...P.map(p => `- ${p.ders}, ${p.grup}: ${p.q} soru, ${prioWhy(p)}${p.t?.s ? `, ${p.t.s}` : ""}`));
+  }
+  L.push("", `Bu hafta: ${hm(w.min)}, ${nf(w.soru)} soru, ${w.work} çalışma günü`);
+  if (g.length) L.push(`Atlanan: ${g.map(x => `${x.n} ${x.gap} gün`).join(", ")}`);
+  L.push(`Son 30 gün çözülen / son denemelerde kaçan: ${effort().map(x => `${x.n} ${nf(x.q)} / ${x.miss}`).join("; ")}`);
+  return L.join("\n");
+}
+A.report = () => copy(report());

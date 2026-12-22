@@ -125,17 +125,17 @@ function toast(t,undo){const e=$("toast");e.innerHTML=`<span>${esc(t)}</span>${u
   try{e.popover="manual";if(e.matches(":popover-open"))e.hidePopover();e.showPopover()}catch(x){}
   requestAnimationFrame(()=>e.classList.add("on"));clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),undo?6000:2400)}
 /* önce ekranda uygula, sonra yaz; aynı belgeye yazımlar sıraya girer */
-const Q={};
+const Q={},PEND={};
 function local(p,data){const[c,i]=p.split("/");if(c==="meta"){const v=data||{};if(i==="config")S.cfg={series:[],...v};else if(i==="app")S.app=v;else S.space=data;return}
   const day=c==="log"||c==="plan",k=COL[c],L=S[k].filter(x=>(day?x.date:x.id)!==i);if(data)L.push(day?{...data,date:i}:{...data,id:i});S[k]=c==="log"?L.sort((a,b)=>a.date.localeCompare(b.date)):L}
 async function put(path,data,msg,undo){
   if(!S.db||!S.live){toast("Bağlantı yok, kaydedilmedi");return false}
   const old=cur(path),was=old&&Object.keys(old).length?clone(old):null;
   const v=data===null?null:clone({...data,updatedAt:new Date().toISOString(),updatedBy:"konsol"});
-  local(path,v);changed();
+  local(path,v);const me=PEND[path]={v};changed();const end=()=>{if(PEND[path]===me)delete PEND[path]};
   const w=(Q[path]||Promise.resolve()).then(()=>{const d=S.db.doc(path);return v===null?d.delete():d.set(v)});Q[path]=w.catch(()=>{});
-  try{await w;if(msg)toast(msg,undo?()=>put(path,was,"Geri alındı"):null);return true}
-  catch(e){local(path,was);changed();toast("Kaydedilemedi. Tekrar dene.");console.warn(path,e);return false}}
+  try{await w;end();if(msg)toast(msg,undo?()=>put(path,was,"Geri alındı"):null);return true}
+  catch(e){if(PEND[path]===me){end();local(path,was)}changed();toast("Kaydedilemedi. Tekrar dene.");console.warn(path,e);return false}}
 const cfgSet=(p,msg,undo)=>put("meta/config",{...S.cfg,...p},msg,undo),appSet=(p,msg)=>put("meta/app",{...S.app,...p},msg);
 
 /* ---------- arayüz yardımcıları ---------- */

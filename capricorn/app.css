@@ -155,3 +155,5 @@ dialog[open]{display:flex;flex-direction:column;animation:up .32s cubic-bezier(.
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog[open]{animation:none!important;transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.gb,#tabs,#toast,.zm{background:var(--c2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--mut:var(--ink);--line:var(--gray)}}
+
+.ek{width:100%;border-collapse:collapse;font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}.ek th,.ek td{padding:9px 0;vertical-align:baseline;height:auto}.ek th{font-weight:400;text-align:left}.ek tbody th{font-size:15px;color:var(--ink)}.ek thead th{font-size:13px;color:var(--mut);padding-top:0}.ek td,.ek thead th+th{text-align:right}.ek td{font-weight:600}.ek small{display:inline-block;min-width:44px;font:400 13px var(--font);color:var(--mut)}.ek tbody tr{border-top:.5px solid var(--line)}

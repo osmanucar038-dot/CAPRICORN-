@@ -16,11 +16,13 @@ addEventListener("hashchange",route);addEventListener("scroll",()=>$("bar").clas
 let dayWas=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==dayWas){dayWas=today();nowI=0;render()}});
 function fail(t,s){$("main").innerHTML=`<div class="load"><h2 style="color:var(--ink)">${t}</h2><p style="text-align:center;max-width:36ch">${s}</p><button class="b p" type="button" id="again">Yeniden dene</button></div>`;$("again").onclick=()=>location.reload()}
 (async()=>{setMode((()=>{try{return localStorage.getItem("corpus2-mode")}catch(e){}})()||"dark");head();
-  let db=null;try{db=await window.claude?.use("db")}catch(e){}
-  if(!db)return fail("Veriye ulaşılamıyor","Bu sayfa claude.ai içinde, kendi hesabınla açıldığında çalışır.");
-  S.db=db;const need=["exams","log","plan","defter","review","meta"],got=new Set(),live=new Set();
   const tm=setTimeout(()=>{if(!S.ready)fail("Bağlantı yavaş","Veriler henüz gelmedi. Gelince sayfa kendiliğinden açılır.")},10000);
+  let db=null;try{db=await window.claude?.use("db")}catch(e){}
+  if(!db)return clearTimeout(tm),fail("Veriye ulaşılamıyor","Bu sayfa claude.ai içinde, kendi hesabınla açıldığında çalışır.");
+  S.db=db;const need=["exams","log","plan","defter","review","meta"],got=new Set(),live=new Set();
   need.forEach(c=>db.collection(c).onSnapshot(s=>{const D=s.docs.map(d=>[d.id,d.data()]);
+    /* yazımı süren belgede ekrandaki yeni hali korunur */
+    for(const p in PEND)if(p.startsWith(c+"/")){const id=p.slice(c.length+1),k=D.findIndex(d=>d[0]===id);if(k>=0)D.splice(k,1);if(PEND[p].v)D.push([id,PEND[p].v])}
     if(c==="meta"){const m=Object.fromEntries(D);S.cfg={series:[],...(m.config||{})};S.app=m.app||{};S.space=m.space||null;let l=null;try{l=localStorage.getItem("corpus2-mode")}catch(e){}if(!l&&S.app.mode)setMode(S.app.mode)}
     else{const L=D.map(([id,v])=>c==="log"||c==="plan"?{...v,date:id}:{...v,id});if(c==="exams")L.forEach(e=>{e.scores=e.scores||[];e.mistakes=e.mistakes||[]});S[COL[c]]=c==="log"?L.sort((a,b)=>a.date.localeCompare(b.date)):L}
     got.add(c);if(!s.metadata?.fromCache)live.add(c);S.live=live.size===need.length;
