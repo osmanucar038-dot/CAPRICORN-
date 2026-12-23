@@ -223,3 +223,31 @@ function knownCard(k) {
   const x = knownLoss(k); if (!x || x.add < 0.5) return "";
   return `<section class="card" style="margin-top:16px"><p class="cap">Bildiğin konulardan giden<span class="fn">son ${x.n} deneme</span></p><p style="font:700 28px/34px var(--round)">${f2(x.add)} <small class="mut" style="font:500 15px var(--font)">net, deneme başına</small></p><p class="mut" style="margin-top:4px">Biliyorum dediğin konular kaçmasaydı ortalaman ${f2(x.now)} yerine ${f2(x.now + x.add)} olurdu. En çok: ${x.T.slice(0, 3).map(([d, v]) => `${esc(d)} ${f2(v)}`).join(", ")}.</p></section>`;
 }
+
+/* Konu temposu: kalan konular, bitiş gününe göre haftada kaç konu eder. Son haftalar denemeye kalsın diye varsayılan bitiş sınavdan 7 hafta önce. */
+const konuBit = () => S.app.bitis || addD(yks(), -49);
+function paceCard() {
+  const T = S.cfg.topics || {}, left = k => Object.entries(T).filter(([x, t]) => x.startsWith(k + "|") && ["Bilmiyorum", "Çalışıyorum", "Eksik var"].includes(t.s)).length;
+  const a = left("TYT"), b = left("AYT"), n = a + b, d = diffD(konuBit(), today()); if (!n) return "";
+  const w = d / 7, r = n / w;
+  const say = d <= 0 ? `Bitiş günü ${fdL(konuBit())} geçti.` : w < 1 ? `${fdL(konuBit())} için ${d} gün kaldı.` : r >= 1 ? `${fdL(konuBit())} için haftada ${f1(Math.ceil(r * 2) / 2)} konu gerekiyor.` : `${fdL(konuBit())} için ${Math.max(1, Math.floor(d / n))} günde bir konu yeter.`;
+  return `<section class="card" style="margin-bottom:16px"><p class="cap">Kalan konu<button class="lk" data-a="dates">Tarih</button></p><p style="font:700 28px/34px var(--round)">${n} <small class="mut" style="font:500 15px var(--font)">${a} TYT, ${b} AYT</small></p><p class="mut" style="margin-top:4px">${say}</p></section>`;
+}
+
+/* Deneme yorumu: yalnız kayıttaki sayılar gönderilir, yanıt denemeye kaydedilir */
+function exPrompt(e) {
+  const L = e.kind === "BRANS" ? brOf(e.series) : exOf(e.kind), p = L[L.findIndex(x => x.id === e.id) - 1], sc = e.kind === "AYT" ? "AYT" : "TYT", G = {};
+  e.mistakes.forEach(m => { const k = m.ders + "|" + m.grup, g = G[k] ??= { y: 0, b: 0, hk: [] }; m.durum === "Yanlış" ? g.y += +m.adet || 0 : g.b += +m.adet || 0; if (m.hk) g.hk.push(HK.find(h => h[0] === m.hk)?.[1]); });
+  const P = priority(sc), seen = k => P.find(g => g.ders + "|" + g.grup === k)?.seen || 0;
+  return `Bir YKS öğrencisinin deneme sonucunu yorumla. Türkçe yaz, sen diye hitap et. En çok 110 kelime, kısa cümleler, başlık ve madde işareti yok. Önce bu denemenin en belirgin iki gerçeğini sayıyla söyle. Sonra bu haftaya iki somut iş ver, hangi konu ve ne yapılacağı açık olsun. "Çalışmıyorum" işaretli konuları önerme. Verilmeyen bir şeyi varsayma, övgü doldurma.
+Deneme: ${label(e).replace("BRANS ", "")}, ${f2(exNet(e))} net, ${exQ(e)} soru.${p ? ` Önceki: ${exName(p)} ${f2(exNet(p))} net.` : ""}
+Dersler: ${e.scores.map(s => `${s.ders} ${s.d}D ${s.y}Y ${s.b}B${p && dersNet(p, s.ders) != null ? ` (önceki net ${f2(dersNet(p, s.ders))})` : ""}`).join("; ")}
+Kaçan konular: ${Object.entries(G).map(([k, g]) => { const [d, ...r] = k.split("|"), t = tget(sc, d, r.join("|")); return `${d}, ${r.join("|")}: ${g.y} yanlış ${g.b} boş, durum ${t?.s || "işaretsiz"}${g.hk.length ? `, neden ${g.hk.join("/")}` : ""}${seen(k) > 1 ? `, son ${Math.min(3, exOf(sc).length)} denemenin ${seen(k)} tanesinde çıktı` : ""}`; }).join("; ") || "girilmemiş"}`;
+}
+A.exai = async (id, b) => {
+  const e = S.exams.find(x => x.id === id); if (!e || b.disabled) return; const h = b.innerHTML; b.disabled = true; b.textContent = "Yorumlanıyor…";
+  try { const sm = await claude.use("sample"); if (!sm) throw 0; const t = (await sm(exPrompt(e), { modelTier: "default" })).text.trim(); if (!t) throw 0; if (await exSave(id, x => { x.yorum = t; }, "Yorum kaydedildi")) { const s = top_(); if (s?.live) s.set(s.live()); } }
+  catch (x) { toast("Yorum alınamadı, biraz sonra dene"); }
+  if (b.isConnected) { b.disabled = false; b.innerHTML = h; }
+};
+const exNote = e => e.yorum ? `<div class="card" style="margin-top:16px"><p class="cap">${ic("spark")}Claude'un yorumu</p><p style="white-space:pre-line">${esc(e.yorum)}</p></div>` : "";
