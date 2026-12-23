@@ -160,3 +160,4 @@ dialog[open]{display:flex;flex-direction:column;animation:up .32s cubic-bezier(.
 .ukg{columns:3 300px;column-gap:14px}.ukg .uk{break-inside:avoid;margin:0 0 14px}.ukg+.lg{margin-top:4px}
 textarea.gr{field-sizing:content;resize:none;min-height:0}@supports not (field-sizing:content){textarea.gr{min-height:48px}}
 @media(max-width:560px){#bar:has(.tm) #barTitle{visibility:hidden}}
+.uk .no i{background:transparent;box-shadow:inset 0 0 0 2px var(--gray);color:var(--ink)}

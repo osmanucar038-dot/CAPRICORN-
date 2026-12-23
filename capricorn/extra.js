@@ -69,7 +69,7 @@ const planMin = B => sum(B, b => duMin(b.is));
 function planNote(B) {
   const t = planMin(B), L = S.log.filter(d => d.min).slice(-14), a = avg(L.map(d => d.min)), no = B.filter(b => !duMin(b.is)).length;
   if (!t) return "";
-  return `Plan ${hm(t)}${no ? `, ${no} blokta süre yok` : ""}.${L.length ? ` Son ${L.length} çalışma gününün ortalaması ${hm(a)}.` : ""}${L.length && t > a * 1.25 ? " Sığmayabilir, önemli olanı üste al." : ""}`;
+  return `Plan ${hm(t)}${no ? `, ${no} blokta süre yok` : ""}.${L.length ? ` Son ${L.length} çalışma gününün ortalaması ${hm(a)}.` : ""}${planFits(B) ? "" : " Sığmayabilir."}`;
 }
 
 /* Emek ve kayıp: son 30 günde çözülen soru ile son 3 TYT ve 3 AYT'de kaçan soru yan yana */
@@ -251,3 +251,7 @@ A.exai = async (id, b) => {
   if (b.isConnected) { b.disabled = false; b.innerHTML = h; }
 };
 const exNote = e => e.yorum ? `<div class="card" style="margin-top:16px"><p class="cap">${ic("spark")}Claude'un yorumu</p><p style="white-space:pre-line">${esc(e.yorum)}</p></div>` : "";
+
+/* plan, gerçek ortalamanın çeyrek fazlasını aşıyorsa sığmaz sayılır */
+function planFits(B) { const L = S.log.filter(d => d.min).slice(-14); return !L.length || planMin(B) <= avg(L.map(d => d.min)) * 1.25; }
+A.sigdir = () => { A.plan(today()); top_().querySelector("[data-auto]").click(); };

@@ -79,14 +79,16 @@ const dSoru=d=>d?(d.soruTop!=null?d.soruTop:d.soruCalc||0):0,dVid=d=>d?(d.videoT
 const logOf=s=>S.log.find(d=>d.date===s);
 const trk=i=>TR.findIndex(t=>t.f(i)),iSoru=i=>(+i.soru||0)+(+i.brans||0);
 /* Atlanan ders: ajanda satırı, biten plan bloğu ya da tarihli branş denemesi "çalışıldı" sayılır.
-   Fark, en son kayıt gününe göre ölçülür; boş günler düşülür. Böylece ajandaya yazılmamış gün yanlış uyarı üretmez. */
+   Fark, o dersten sonra kaydı olan gün sayısıdır. Böylece ajandaya yazılmamış gün yanlış uyarı üretmez. */
 function gaps(){const last=TR.map(()=>""),t=today(),mark=(k,d)=>{if(d<=t&&d>last[k])last[k]=d};
   S.log.forEach(d=>(d.items||[]).forEach(i=>{const k=trk(i);if(k>=0)mark(k,d.date)}));
   S.plans.forEach(p=>(p.blocks||[]).forEach(b=>b.done&&TR.forEach((x,k)=>x.p.includes(b.ders)&&mark(k,p.date))));
   S.exams.forEach(e=>e.kind==="BRANS"&&e.date&&TR.forEach((x,k)=>x.s===e.series&&mark(k,e.date)));
   const asOf=last.reduce((a,b)=>b>a?b:a,"");
-  const off=S.log.filter(d=>d.off&&!dSoru(d)).map(d=>d.date);
-  return{asOf,list:TR.map((x,k)=>{const lim=S.app.gaps?.[x.n]??4,l=last[k];const g=l?diffD(asOf,l)-off.filter(o=>o>l&&o<=asOf).length:null;return{n:x.n,last:l,gap:g,lim,late:lim>0&&g!=null&&g>=lim}})}}
+  /* kaydı olan günler: yalnız bunlar sayılır, izinli ve yazılmamış günler sayılmaz */
+  const days=[...new Set([...S.log.filter(d=>d.min||d.items?.length).map(d=>d.date),...S.plans.filter(p=>p.blocks?.some(b=>b.done)).map(p=>p.date),...S.exams.filter(e=>e.date).map(e=>e.date)])].filter(d=>d<=asOf);
+  const logged=S.log.filter(d=>d.date<=t&&(d.min||d.items?.length||d.off)).reduce((a,d)=>d.date>a?d.date:a,"");
+  return{asOf,logged,list:TR.map((x,k)=>{const lim=S.app.gaps?.[x.n]??4,l=last[k];const g=l?days.filter(d=>d>l).length:null;return{n:x.n,last:l,gap:g,lim,late:lim>0&&g!=null&&g>=lim}})}}
 const planOf=s=>{const p=S.plans.find(p=>p.date===s);if(p||s<today())return p;const l=S.plans.filter(p=>p.date<s&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return l?{date:s,blocks:l.blocks.map(b=>({...b,done:false})),ifthen:l.ifthen||"",auto:l.date}:undefined};
 const splitT=t=>{const x=/^(.*?)\s*\(([^()]*\b(?:sa|dk))\)\s*$/.exec(t||"");return x?[x[1],x[2]]:[t||"",""]};
 /* defter ve fetih */
