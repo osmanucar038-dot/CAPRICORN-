@@ -204,7 +204,7 @@ A.kodla = key => {
   };
   const code = async k => { const [e, m] = at(); if (!m) return; const p = Qk[i], had = m.hk; const w = exSave(p[0], x => { x.mistakes[p[1]].hk = k; }); if (!had) n++; i++; draw(); if (!await w) { if (!had) n--; i = Qk.indexOf(p); draw(); } };
   s.body.onclick = ev => { const D = ev.target.closest("button")?.dataset; if (!D) return; if (D.h) code(D.h); else if (D.g === "x") s.close(); else if (D.g) { i = Math.max(0, i + +D.g); draw(); } };
-  s.addEventListener("keydown", ev => { const k = HK[+ev.key - 1]?.[0] || HK.find(h => low(h[0]) === low(ev.key))?.[0]; if (k) { ev.preventDefault(); code(k); } else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { i = Math.min(Qk.length, Math.max(0, i + (ev.key === "ArrowRight" ? 1 : -1))); draw(); } });
+  s.addEventListener("keydown", ev => { if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return; const k = HK[+ev.key - 1]?.[0] || HK.find(h => low(h[0]) === low(ev.key))?.[0]; if (k) { ev.preventDefault(); code(k); } else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { i = Math.min(Qk.length, Math.max(0, i + (ev.key === "ArrowRight" ? 1 : -1))); draw(); } });
   draw();
 };
 
