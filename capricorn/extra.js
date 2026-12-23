@@ -231,9 +231,9 @@ const konuBit = () => S.app.bitis || addD(yks(), -49);
 function paceCard() {
   const T = S.cfg.topics || {}, left = k => Object.entries(T).filter(([x, t]) => x.startsWith(k + "|") && ["Bilmiyorum", "Çalışıyorum", "Eksik var"].includes(t.s)).length;
   const a = left("TYT"), b = left("AYT"), n = a + b, d = diffD(konuBit(), today()); if (!n) return "";
-  const w = d / 7, r = n / w;
+  const w = d / 7, r = n / w, dn = Object.values(T).filter(t => t.s === "Biliyorum" && t.b && diffD(today(), t.b) < 28).length;
   const say = d <= 0 ? `Bitiş günü ${fdL(konuBit())} geçti.` : w < 1 ? `${fdL(konuBit())} için ${d} gün kaldı.` : r >= 1 ? `${fdL(konuBit())} için haftada ${f1(Math.ceil(r * 2) / 2)} konu gerekiyor.` : `${fdL(konuBit())} için ${Math.max(1, Math.floor(d / n))} günde bir konu yeter.`;
-  return `<section class="card" style="margin-bottom:16px"><p class="cap">Kalan konu<button class="lk" data-a="dates">Tarih</button></p><p style="font:700 28px/34px var(--round)">${n} <small class="mut" style="font:500 15px var(--font)">${a} TYT, ${b} AYT</small></p><p class="mut" style="margin-top:4px">${say}</p></section>`;
+  return `<section class="card" style="margin-bottom:16px"><p class="cap">Kalan konu<button class="lk" data-a="dates">Tarih</button></p><p style="font:700 28px/34px var(--round)">${n} <small class="mut" style="font:500 15px var(--font)">${a} TYT, ${b} AYT</small></p><p class="mut" style="margin-top:4px">${say}${dn ? ` Son 4 haftada ${dn} konu bitti.` : ""}</p></section>`;
 }
 
 /* Deneme yorumu: yalnız kayıttaki sayılar gönderilir, yanıt denemeye kaydedilir */
