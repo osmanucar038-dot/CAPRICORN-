@@ -259,3 +259,30 @@ const exNote = e => e.yorum ? `<div class="card" style="margin-top:16px"><p clas
 /* plan, gerçek ortalamanın çeyrek fazlasını aşıyorsa sığmaz sayılır */
 function planFits(B) { const L = S.log.filter(d => d.min).slice(-14); return !L.length || planMin(B) <= avg(L.map(d => d.min)) * 1.25; }
 A.sigdir = () => { A.plan(today()); top_().querySelector("[data-auto]").click(); };
+
+/* İki cihaz aynı kaydı değiştirirse: açılıştaki hal (b), benim yazdığım (m) ve şu anki hal (t) alan alan birleştirilir.
+   Yalnız aynı alan iki yerde farklı değiştiyse çakışma sayılır. */
+const eqv = (a, b) => core({ v: a }) === core({ v: b });
+const isO = x => x && typeof x === "object" && !Array.isArray(x);
+function merge3(b, m, t, hit) {
+  if (eqv(m, b) || eqv(m, t)) return t; if (eqv(t, b)) return m;
+  if (isO(m) && isO(t)) {
+    const r = {}; b = isO(b) ? b : {};
+    for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const v = k.startsWith("updated") ? m[k] : merge3(b[k], m[k], t[k], hit); if (v !== undefined) r[k] = v; }
+    return r;
+  }
+  if (Array.isArray(m) && Array.isArray(t) && Array.isArray(b)) {
+    if ([m, t, b].every(a => a.every(x => isO(x) && x.id))) {
+      const B = new Map(b.map(x => [x.id, x])), T = new Map(t.map(x => [x.id, x])), M = new Set(m.map(x => x.id));
+      return [...m.flatMap(x => T.has(x.id) ? [merge3(B.get(x.id), x, T.get(x.id), hit)] : B.has(x.id) && eqv(x, B.get(x.id)) ? [] : [x]), ...t.filter(x => !M.has(x.id) && !B.has(x.id))];
+    }
+    if (m.length === t.length && t.length === b.length && m.every(isO)) return m.map((x, i) => merge3(b[i], x, t[i], hit));
+  }
+  hit.n++; return m;
+}
+/* s: açık pencere, base: açılıştaki kayıt. Çakışma varsa ilk Kaydet uyarır, ikincisi yazar. Dönen null: kaydetme. */
+function settle(s, base, now, mine) {
+  const hit = { n: 0 }, r = now ? merge3(base || {}, mine, now, hit) : mine, k = hit.n && core(now);
+  if (hit.n && s.okc !== k) { s.okc = k; toast("Bu kayıt sen yazarken başka bir cihazda değişti. Seninkini kaydetmek için yeniden dokun."); return null; }
+  return r;
+}
