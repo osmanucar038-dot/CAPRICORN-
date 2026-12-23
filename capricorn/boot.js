@@ -13,7 +13,8 @@ function changed(){if(rq||!S.ready)return;rq=requestAnimationFrame(()=>{rq=0;ren
 addEventListener("input",e=>{if(e.target.id==="kq"){S.kq=e.target.value;render()}});
 function route(){const h=location.hash.slice(1);S.view=V[h]?h:"bugun";render()}
 addEventListener("hashchange",route);addEventListener("scroll",()=>$("bar").classList.toggle("on",scrollY>44),{passive:true});
-let dayWas=today();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&today()!==dayWas){dayWas=today();nowI=0;render()}});
+/* gün değişince yenile: geri dönünce ve sayfa açık dururken */
+let dayWas=today();const dayTurn=()=>{if(!document.hidden&&S.ready&&today()!==dayWas){dayWas=today();nowI=0;render()}};document.addEventListener("visibilitychange",dayTurn);setInterval(dayTurn,20000);
 function fail(t,s){$("main").innerHTML=`<div class="load"><h2 style="color:var(--ink)">${t}</h2><p style="text-align:center;max-width:36ch">${s}</p><button class="b p" type="button" id="again">Yeniden dene</button></div>`;$("again").onclick=()=>location.reload()}
 (async()=>{setMode((()=>{try{return localStorage.getItem("corpus2-mode")}catch(e){}})()||"dark");head();
   const tm=setTimeout(()=>{if(!S.ready)fail("Bağlantı yavaş","Veriler henüz gelmedi. Gelince sayfa kendiliğinden açılır.")},10000);

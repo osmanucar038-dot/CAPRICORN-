@@ -100,6 +100,8 @@ function report() {
     const kn = knownLoss(k); if (kn?.add >= 0.5) L.push(`Biliyorum denen konulardan giden: deneme başına ${f2(kn.add)} net`);
     const P = priority(k).slice(0, 6); if (P.length) L.push("Öncelikli konular:", ...P.map(p => `- ${p.ders}, ${p.grup}: ${p.q} soru, ${prioWhy(p)}${p.t?.s ? `, ${p.t.s}` : ""}`));
   }
+  const M = S.exams.filter(e => e.date && diffD(today(), e.date) <= 30).flatMap(e => e.mistakes).filter(m => m.hk);
+  if (M.length) L.push("", `Son 30 günde kaçma nedenleri: ${HK.map(h => [h[1], sum(M.filter(m => m.hk === h[0]), m => +m.adet || 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => `${x[0]} ${x[1]}`).join(", ")}`);
   L.push("", `Bu hafta: ${hm(w.min)}, ${nf(w.soru)} soru, ${w.work} çalışma günü`);
   if (g.length) L.push(`Atlanan: ${g.map(x => `${x.n} ${x.gap} gün`).join(", ")}`);
   L.push(`Son 30 gün çözülen / son denemelerde kaçan: ${effort().map(x => `${x.n} ${nf(x.q)} / ${x.miss}`).join("; ")}`);
@@ -245,12 +247,14 @@ Dersler: ${e.scores.map(s => `${s.ders} ${s.d}D ${s.y}Y ${s.b}B${p && dersNet(p,
 Kaçan konular: ${Object.entries(G).map(([k, g]) => { const [d, ...r] = k.split("|"), t = tget(sc, d, r.join("|")); return `${d}, ${r.join("|")}: ${g.y} yanlış ${g.b} boş, durum ${t?.s || "işaretsiz"}${g.hk.length ? `, neden ${g.hk.join("/")}` : ""}${seen(k) > 1 ? `, son ${Math.min(3, exOf(sc).length)} denemenin ${seen(k)} tanesinde çıktı` : ""}`; }).join("; ") || "girilmemiş"}`;
 }
 A.exai = async (id, b) => {
-  const e = S.exams.find(x => x.id === id); if (!e || b.disabled) return; const h = b.innerHTML; b.disabled = true; b.textContent = "Yorumlanıyor…";
-  try { const sm = await claude.use("sample"); if (!sm) throw 0; const t = (await sm(exPrompt(e), { modelTier: "default" })).text.trim(); if (!t) throw 0; if (await exSave(id, x => { x.yorum = t; }, "Yorum kaydedildi")) { const s = top_(); if (s?.live) s.set(s.live()); } }
+  const e = S.exams.find(x => x.id === id); if (!e || b.disabled) return; const h = b.innerHTML; b.disabled = true; b.textContent = "Yorumlanıyor…"; const k = exKey(e);
+  try { const sm = await claude.use("sample"); if (!sm) throw 0; const t = (await sm(exPrompt(e), { modelTier: "default" })).text.trim(); if (!t) throw 0; if (await exSave(id, x => { x.yorum = t; x.yorumK = k; }, "Yorum kaydedildi")) { const s = top_(); if (s?.live) s.set(s.live()); } }
   catch (x) { toast("Yorum alınamadı, biraz sonra dene"); }
   if (b.isConnected) { b.disabled = false; b.innerHTML = h; }
 };
-const exNote = e => e.yorum ? `<div class="card" style="margin-top:16px"><p class="cap">${ic("spark")}Claude'un yorumu</p><p style="white-space:pre-line">${esc(e.yorum)}</p></div>` : "";
+/* yorumun hangi sonuçlara yazıldığı; sonuç sonradan değişirse yorum eski sayılır */
+const exKey = e => JSON.stringify([e.scores.map(s => [s.ders, s.d, s.y, s.b]), e.mistakes.map(m => [m.ders, m.grup, m.durum, m.adet])]).split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const exNote = e => e.yorum ? `<div class="card" style="margin-top:16px"><p class="cap">${ic("spark")}Claude'un yorumu</p><p style="white-space:pre-line">${esc(e.yorum)}</p>${e.yorumK != null && e.yorumK !== exKey(e) ? `<p class="fn" style="margin-top:8px">Sonuç bu yorumdan sonra değişti.</p>` : ""}</div>` : "";
 
 /* plan, gerçek ortalamanın çeyrek fazlasını aşıyorsa sığmaz sayılır */
 function planFits(B) { const L = S.log.filter(d => d.min).slice(-14); return !L.length || planMin(B) <= avg(L.map(d => d.min)) * 1.25; }

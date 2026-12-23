@@ -89,7 +89,7 @@ function gaps(){const last=TR.map(()=>""),t=today(),mark=(k,d)=>{if(d<=t&&d>last
   const days=[...new Set([...S.log.filter(d=>d.min||d.items?.length).map(d=>d.date),...S.plans.filter(p=>p.blocks?.some(b=>b.done)).map(p=>p.date),...S.exams.filter(e=>e.date).map(e=>e.date)])].filter(d=>d<=asOf);
   const logged=S.log.filter(d=>d.date<=t&&(d.min||d.items?.length||d.off)).reduce((a,d)=>d.date>a?d.date:a,"");
   return{asOf,logged,list:TR.map((x,k)=>{const lim=S.app.gaps?.[x.n]??4,l=last[k];const g=l?days.filter(d=>d>l).length:null;return{n:x.n,last:l,gap:g,lim,late:lim>0&&g!=null&&g>=lim}})}}
-const planOf=s=>{const p=S.plans.find(p=>p.date===s);if(p||s<today())return p;const l=S.plans.filter(p=>p.date<s&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return l?{date:s,blocks:l.blocks.map(b=>({...b,done:false})),ifthen:l.ifthen||"",auto:l.date}:undefined};
+const planOf=(s,past)=>{const p=S.plans.find(p=>p.date===s);if(p||(s<today()&&!past))return p;const l=S.plans.filter(p=>p.date<s&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return l?{date:s,blocks:l.blocks.map(b=>({...b,done:false})),ifthen:l.ifthen||"",auto:l.date}:undefined};
 const splitT=t=>{const x=/^(.*?)\s*\(([^()]*\b(?:sa|dk))\)\s*$/.exec(t||"");return x?[x[1],x[2]]:[t||"",""]};
 /* defter ve fetih */
 const dfDue=()=>S.defter.filter(q=>!q.done&&q.next&&q.next<=today()).sort((a,b)=>a.next.localeCompare(b.next));
