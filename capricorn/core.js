@@ -100,6 +100,8 @@ function gaps(){const last=TR.map(()=>""),t=today(),mark=(k,d)=>{if(d<=t&&d>last
 const planOf=(s,past)=>{const p=S.plans.find(p=>p.date===s);if(p||(s<today()&&!past))return p;const l=S.plans.filter(p=>p.date<s&&p.blocks?.length).sort((a,b)=>b.date.localeCompare(a.date))[0];return l?{date:s,blocks:l.blocks.map(b=>({...b,done:false})),ifthen:l.ifthen||"",auto:l.date}:undefined};
 const splitT=t=>{const x=/^(.*?)\s*\(([^()]*\b(?:sa|dk))\)\s*$/.exec(t||"");return x?[x[1],x[2]]:[t||"",""]};
 /* defter ve fetih */
+/* sıradaki tekrar sınavdan sonraya düşmez, en geç iki gün önceye çekilir */
+const dfNext=n=>{const d=addD(today(),n),l=addD(yks(),-2);return d>l&&today()<l?l:d};
 const dfDue=()=>S.defter.filter(q=>!q.done&&q.next&&q.next<=today()).sort((a,b)=>a.next.localeCompare(b.next));
 /* öğrenildi denip 30 gündür sorulmayanlar */
 const dfOld=()=>S.defter.filter(q=>q.done&&diffD(today(),(q.reviews||[]).at(-1)?.date||today())>=30);
