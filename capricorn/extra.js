@@ -168,3 +168,22 @@ Konu grupları:
 ${G}`, { images, modelTier: "default" })).text;
   return mergeExam(E, JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)));
 }
+
+/* 2027-YKS başvurusu. Kaynak: ÖSYM 2027 Yılı Sınav Takvimi (osym.gov.tr) */
+const BAS = { a: "2027-02-04", b: "2027-03-02", ga: "2027-03-16", gb: "2027-03-18" };
+function basvuru() {
+  const t = today(); if (S.app.basvuru || t < addD(BAS.a, -7) || t > BAS.gb) return "";
+  const kal = d => { const n = diffD(d, t); return n === 0 ? "bugün" : n === 1 ? "yarın" : `${n} gün sonra`; };
+  const s = t < BAS.a ? `${fdL(BAS.a)}'ta açılıyor, ${kal(BAS.a)}` : t <= BAS.b ? `Son gün ${fdL(BAS.b)}, ${kal(BAS.b)}` : t < BAS.ga ? `Süre bitti. Geç başvuru ${fdL(BAS.ga)}, ${kal(BAS.ga)}` : `Geç başvurunun son günü ${fdL(BAS.gb)}, ${kal(BAS.gb)}`;
+  return row({ i: si("flag", t > BAS.b || t >= addD(BAS.b, -5) ? "red" : "blue"), t: "YKS başvurusu", s, a: "basvuru" });
+}
+A.basvuru = () => sheet({
+  title: "YKS başvurusu",
+  body: lst("", [["Başvuru", "4 Şubat – 2 Mart"], ["Geç başvuru", "16 – 18 Mart"], ["TYT", "19 Haziran"], ["AYT", "20 Haziran"], ["Sonuç", "21 Temmuz"]].map(([a, b]) => row({ t: a, v: b })), "ÖSYM 2027 sınav takvimi. Tarihler değişebilir, başvurmadan önce osym.gov.tr'ye bak.") + `<button class="b p w l" style="margin-top:16px" data-ok>${S.app.basvuru ? "Başvuru yapıldı" : "Başvurdum"}</button>`,
+  mount: s => { const b = s.q("[data-ok]"); if (S.app.basvuru) b.disabled = true; b.onclick = async () => { if (await appSet({ basvuru: today() }, "Kaydedildi, artık hatırlatmaz")) s.close(); }; }
+});
+
+/* sayaç açıkken ekran kapanmasın */
+let WL = null;
+async function awake(on) { try { if (on && !WL) { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => WL = null); } else if (!on && WL) { await WL.release(); WL = null; } } catch (e) { WL = null; } }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && TM?.on && document.querySelector(".tmr")) awake(true); });
