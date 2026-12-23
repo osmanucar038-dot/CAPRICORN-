@@ -36,7 +36,9 @@ function parseItem(raw){
   if(it.sonuc)it.sonuc=it.sonuc.replace(/\b(\d+)([ybn])\b/g,(m,a,b)=>a+b.toUpperCase()).replace(/\bfull\b/,"Full").replace(/\bnet\b/,"net");
   return it;
 }
-function parseAgenda(txt,year=2026){
+// ref: bugünün tarihi. Başlıkta yıl yazmıyorsa, ref'ten en çok bir hafta ileri olabilen en yakın yıl seçilir.
+function parseAgenda(txt,ref){
+  const lim=ref?new Date(new Date(ref+"T12:00:00Z").getTime()+7*864e5).toISOString().slice(0,10):"",p2=n=>String(n).padStart(2,"0");
   const MON={ocak:1,şubat:2,mart:3,nisan:4,mayıs:5,haziran:6,temmuz:7,ağustos:8,eylül:9,ekim:10,kasım:11,aralık:12};
   const days=[];let cur=null;
   for(const raw of txt.split(/\r?\n/)){
@@ -44,7 +46,7 @@ function parseAgenda(txt,year=2026){
     const l=line.toLocaleLowerCase("tr");
     if(/^(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)\s*\d{2}:?$/.test(l))continue;
     const dm=l.match(/^(\d{1,2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?\s+(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)(?:\s+\d{4})?(?:\s+\S+)?\s*:?\s*(\(.*\))?\s*:?$/);
-    if(dm){const mo=MON[dm[4]];const yr=year===2026&&mo<9?2027:year;const ds=[dm[1],dm[2],dm[3]].filter(Boolean);
+    if(dm){const mo=MON[dm[4]];const yw=l.match(/\s(20\d{2})\b/),y0=lim?+lim.slice(0,4):2026,yr=yw?+yw[1]:lim?(`${y0}-${p2(mo)}-${p2(+dm[1])}`>lim?y0-1:y0):mo<9?2027:2026;const ds=[dm[1],dm[2],dm[3]].filter(Boolean);
       ds.forEach((d,i)=>{const day={date:`${yr}-${String(mo).padStart(2,"0")}-${String(+d).padStart(2,"0")}`,lines:[],items:[],min:null,soruTop:null,videoTop:null,off:false,note:""};if(dm[5]&&/offday/.test(dm[5]))day.off=true;days.push(day)});
       cur=days.slice(-ds.length);continue}
     if(!cur)continue;

@@ -92,7 +92,7 @@ function effortCard() {
 
 /* Sohbete yapıştırılacak durum raporu */
 function report() {
-  const w = week(wkS(today())), g = gaps().list.filter(x => x.late), L = [`Durum raporu, ${fdL(today())}. YKS'ye ${diffD(yks(), today())} gün.`];
+  const w = week(wkS(today())), g = gaps().list.filter(x => x.late), L = [`Durum raporu, ${fdL(today())}. ${yksTxt() || "YKS bitti"}.`];
   for (const k of ["TYT", "AYT"]) {
     const X = exOf(k).slice(-5); if (!X.length) continue;
     L.push("", `${k} netleri: ${X.map(e => `${e.name} ${f2(exNet(e))}`).join(", ")}${goalT(k) ? `. Hedef ${f1(goalT(k))}` : ""}`);

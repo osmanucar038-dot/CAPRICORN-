@@ -105,6 +105,8 @@ const goal=k=>S.app.goals?.[k]||null;
 const goalT=k=>{const g=goal(k);return g?+g.total||sum(Object.values(g.ders||{})):0};
 const lastAvg=(k,d,n=3)=>{const v=exOf(k).map(e=>d?dersNet(e,d):exNet(e)).filter(x=>x!=null).slice(-n);return v.length?avg(v):null};
 const yks=()=>S.app.yks||YKS;
+/* TYT ilk gün, AYT ertesi gün */
+const yksTxt=()=>{const d=diffD(yks(),today());return d>1?`YKS'ye ${d} gün`:d===1?"Yarın TYT":d===0?"Bugün TYT, yarın AYT":d===-1?"Bugün AYT":""};
 /* hafta */
 function week(w){const e=addD(w,6),D=S.log.filter(d=>d.date>=w&&d.date<=e),n=diffD(today(),w);const inW=x=>x&&x>=w&&x<=e;
   const tr=TR.map(x=>({n:x.n,q:0,dk:0,hit:false}));D.forEach(d=>(d.items||[]).forEach(i=>{const k=trk(i);if(k>=0){tr[k].q+=iSoru(i);tr[k].dk+=+i.dk||0;tr[k].hit=true}}));

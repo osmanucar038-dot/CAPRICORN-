@@ -7,7 +7,7 @@ const gauge=(l,v,p,c)=>`<div style="--d:var(--${c})" role="img" aria-label="${l}
 /* ---------- BUGÜN ---------- */
 let nowI=0;
 function nowBlock(p){const o=(p?.blocks||[]).filter(b=>!b.done);if(!o.length)return null;return o[nowI%o.length]}
-V.bugun=()=>{const t=today(),p=planOf(t),B=p?.blocks||[],dn=B.filter(b=>b.done).length,lg=logOf(t),G=daily(),mn=lg?.min||0,sq=dSoru(lg),b=nowBlock(p),d=diffD(yks(),t);
+V.bugun=()=>{const t=today(),p=planOf(t),B=p?.blocks||[],dn=B.filter(b=>b.done).length,lg=logOf(t),G=daily(),mn=lg?.min||0,sq=dSoru(lg),b=nowBlock(p);
   const g=gaps(),late=g.list.filter(x=>x.late).sort((a,b)=>b.gap-a.gap),behind=g.logged?diffD(t,g.logged):null;
   const [w,du]=b?splitT(b.is):["",""];
   const hero=b?`<p class="k" style="--d:${dcol(b.ders)}">${ic("play")}Şimdi${du?" · "+esc(du):""}</p><h2>${esc(b.ders)}</h2><p class="w">${esc(w)}</p>`
@@ -30,7 +30,7 @@ V.bugun=()=>{const t=today(),p=planOf(t),B=p?.blocks||[],dn=B.filter(b=>b.done).
     W.length?row({i:si("warn","yellow"),t:"Tutarsız kayıtlar",v:`<b>${W.length}</b>`,a:"warns"}):""].filter(Boolean);
   const goals=["TYT","AYT"].map(k=>{const T=goalT(k),L=exOf(k),l=L.at(-1);if(!l)return"";const n=exNet(l),mx=k==="TYT"?120:80;return`<div><p><b>${k}</b><span class="mut">${f2(n)}${T?` / ${f1(T)}`:""} net</span></p><div class="mk"><div class="bar"><i style="width:${n/mx*100}%"></i></div>${T?`<u style="left:${T/mx*100}%"></u>`:""}</div></div>`}).join("");
   const gc=`<section class="card"><p class="cap">${ic("flag")}Hedef net<button class="lk" data-a="goals">${goalT("TYT")||goalT("AYT")?"Düzenle":"Belirle"}</button></p><div class="gl">${goals||`<p class="mut">Deneme eklenince görünür.</p>`}</div>${goalT("TYT")||goalT("AYT")?goalGap():`<p class="fn" style="margin-top:12px">Hedef belirlersen fark ders ders görünür.</p>`}</section>`;
-  return hd("Bugün",`${+t.slice(8)} ${AY[+t.slice(5,7)-1]} ${GN[dt(t).getDay()]}${d>0?` · YKS'ye ${d} gün`:""}`)+now+`<div class="cols" style="margin-top:16px"><div><div>${plan}</div></div><div>${gap?`<div>${gap}</div>`:""}${todo.length?`<div>${lst("Bekleyenler",todo)}</div>`:""}${en}<div>${prioCard()}</div>${R.length?`<div>${lst("Tekrar",R)}</div>`:""}${gc}</div></div>`};
+  return hd("Bugün",`${+t.slice(8)} ${AY[+t.slice(5,7)-1]} ${GN[dt(t).getDay()]}${yksTxt()?` · ${yksTxt()}`:""}`)+now+`<div class="cols" style="margin-top:16px"><div><div>${plan}</div></div><div>${gap?`<div>${gap}</div>`:""}${todo.length?`<div>${lst("Bekleyenler",todo)}</div>`:""}${en}<div>${prioCard()}</div>${R.length?`<div>${lst("Tekrar",R)}</div>`:""}${gc}</div></div>`};
 /* hedefe en uzak dersler */
 function goalGap(){const L=["TYT","AYT"].flatMap(k=>Object.entries(goal(k)?.ders||{}).map(([d,v])=>({k,d,x:v-(lastAvg(k,d)??0)}))).filter(o=>o.x>0).sort((a,b)=>b.x-a.x).slice(0,3);
   return L.length?`<p class="fn" style="margin-top:12px">Hedefe en uzak: ${L.map(o=>`${o.k} ${o.d} (${f2(o.x)} net)`).join(", ")}. Son 3 deneme ortalamasına göre.</p>`:""}
