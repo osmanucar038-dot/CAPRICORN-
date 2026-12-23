@@ -125,7 +125,7 @@ const cur=p=>{const[c,i]=p.split("/");if(c==="meta")return i==="config"?S.cfg:i=
 let tT;
 function toast(t,undo){const e=$("toast");e.innerHTML=`<span>${esc(t)}</span>${undo?`<button>Geri al</button>`:""}`;if(undo)e.querySelector("button").onclick=()=>{e.classList.remove("on");undo()};
   try{e.popover="manual";if(e.matches(":popover-open"))e.hidePopover();e.showPopover()}catch(x){}
-  requestAnimationFrame(()=>e.classList.add("on"));clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),undo?6000:2400)}
+  requestAnimationFrame(()=>e.classList.add("on"));clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),undo?6000:Math.max(2400,t.length*70))}
 /* önce ekranda uygula, sonra yaz; aynı belgeye yazımlar sıraya girer */
 const Q={},PEND={};
 function local(p,data){const[c,i]=p.split("/");if(c==="meta"){const v=data||{};if(i==="config")S.cfg={series:[],...v};else if(i==="app")S.app=v;else S.space=data;return}

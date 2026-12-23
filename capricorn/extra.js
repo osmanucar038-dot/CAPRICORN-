@@ -105,3 +105,66 @@ function report() {
   return L.join("\n");
 }
 A.report = () => copy(report());
+
+/* Planı kur: önce bekleyen tekrar, sonra atlanan dersler ve en çok kaçan konular dönüşümlü. Verilen süreyi aşmaz. */
+const pDers = g => g.ders === "Türkçe" ? (/paragraf/i.test(g.grup) ? "Türkçe / Paragraf" : "Dil bilgisi") : g.ders === "Geometri" || g.ders === "Coğrafya" ? g.ders
+  : ["Tarih", "Felsefe", "Din Kültürü"].includes(g.ders) ? "Sosyal branş" : /^problem/i.test(g.grup) ? "Problem" : `${g.sc} ${g.ders}`;
+const duTxt = m => m % 60 === 0 ? `${m / 60} sa` : m === 90 ? "1,5 sa" : `${m} dk`;
+function autoPlan(min, t = today()) {
+  const out = [], used = {}; let left = min;
+  const add = (ders, is, m) => { if (left < 20 || used[ders]) return false; m = m > left ? Math.floor(left / 15) * 15 : m; if (m < 20) return false; used[ders] = 1; left -= m; out.push({ id: uid(), ders, is: `${is} (${duTxt(m)})`, done: false }); return true; };
+  const due = S.defter.filter(q => !q.done && q.next && q.next <= t).length;
+  if (due) add("Defter tekrarı", `${due} soru`, Math.min(60, Math.max(20, Math.ceil(due * 4 / 15) * 15)));
+  const G = gaps().list.filter(g => g.late).sort((a, b) => b.gap - a.gap).map(g => {
+    const x = TR.find(r => r.n === g.n), p = [...S.plans].sort((a, b) => b.date.localeCompare(a.date)).flatMap(p => p.blocks || []).find(b => x.p.includes(b.ders));
+    return [p?.ders || x.p[0], p ? splitT(p.is)[0] : "Kısa tekrar ve test", 45];
+  });
+  const P = ["TYT", "AYT"].flatMap(sc => priority(sc)).sort((a, b) => b.score - a.score).map(g => {
+    const n = g.grup.replace(/\s*\(.*\)/, ""), s = g.t?.s;
+    return [pDers(g), g.claim || s === "Biliyorum" ? `${n}: soru çöz, süre tut` : s === "Bilmiyorum" ? `${n}: konu, sonra 1 test` : `${n}: eksiği kapat, 1 test`, 60];
+  });
+  const f = fhSt(fhList("hepsi"));
+  while ((G.length || P.length) && left >= 20) { if (P.length) while (P.length && !add(...P.shift())); if (G.length) while (G.length && !add(...G.shift())); }
+  if (f.t > f.d) add("Fetih testi", `${Math.min(3, f.t - f.d)} yanlış için konu testi`, 30);
+  return out;
+}
+
+/* Deneme sonucunu fotoğraftan oku. Okunan değerler forma yazılır, kaydetmek kullanıcıya kalır. */
+const EXA = { "din": "Din Kültürü", "din kültürü ve ahlak bilgisi": "Din Kültürü", "temel matematik": "Matematik", "tarih-1": "Tarih", "coğrafya-1": "Coğrafya" };
+function mergeExam(E, j) {
+  const N = x => Number.isInteger(+x) && x !== "" && x != null && +x >= 0 ? +x : null;
+  const D = d => { const l = low(d).trim(), a = EXA[l] || d; return E.scores.find(s => low(s.ders) === low(a).trim()); };
+  let ok = 0; const skip = [];
+  for (const r of j.scores || []) {
+    const s = D(r.ders); if (!s) { skip.push(String(r.ders)); continue; }
+    let d = N(r.d), y = N(r.y), b = N(r.b);
+    if (y == null && b == null && d == null) continue;
+    y ??= 0; if (b == null) b = d == null ? 0 : Math.max(0, s.soru - d - y); d ??= Math.max(0, s.soru - y - b);
+    if (d + y + b !== +s.soru) { skip.push(s.ders); continue; }
+    Object.assign(s, { d, y, b }); ok++;
+  }
+  const known = [...new Set(S.exams.flatMap(e => e.mistakes.map(m => m.ders + "|" + m.grup)))];
+  let mis = 0;
+  for (const m of j.mistakes || []) {
+    const s = D(m.ders), konu = String(m.konu || "").trim().slice(0, 160); if (!s || !konu) continue;
+    const g = String(m.grup || "").trim(), hit = known.find(k => low(k) === low(s.ders + "|" + g));
+    const durum = m.durum === "Boş" ? "Boş" : "Yanlış";
+    if (E.mistakes.some(x => x.ders === s.ders && low(x.konu) === low(konu) && x.durum === durum)) continue;
+    E.mistakes.push({ ders: s.ders, grup: hit ? hit.slice(s.ders.length + 1) : g || konu, konu, tip: "", durum, adet: Math.min(20, N(m.adet) || 1), calisma: CAL[0] }); mis++;
+  }
+  if (E.isNew && E.kind !== "BRANS") { if (!E.name && j.name) E.name = String(j.name).slice(0, 80); if (!E.publisher && j.publisher) E.publisher = String(j.publisher).slice(0, 60); }
+  return { ok, mis, skip };
+}
+async function readExam(files, E) {
+  const sm = await claude.use("sample"); if (!sm) throw Error("yok");
+  const G = [...new Set(S.exams.flatMap(e => e.mistakes.map(m => m.ders + ": " + m.grup)))].sort().join("\n");
+  const images = []; for (const f of files.slice(0, 6)) images.push(await shrink(f, 2400));
+  const t = (await sm(`Görseller bir ${E.kind === "BRANS" ? "branş" : E.kind} deneme sınavının öğrenci sonuç karnesi. Yalnız görselde yazanı oku, tahmin etme. Okuyamadığın sayıya null yaz.
+Dersler ve soru sayıları: ${E.scores.map(s => `${s.ders} ${s.soru}`).join(", ")}. Karnede Matematik ve Geometri birleşikse ve ayrımı görünmüyorsa ikisini de null bırak.
+Sadece JSON döndür, başka metin yazma:
+{"name":"deneme adı","publisher":"yayın","scores":[{"ders":"yukarıdaki adlardan biri","d":0,"y":0,"b":0}],"mistakes":[{"ders":"yukarıdaki adlardan biri","konu":"karnede yazan kazanım ya da konu","grup":"aşağıdaki listeden en uygun grup, uymuyorsa boş","durum":"Yanlış ya da Boş","adet":1}]}
+mistakes yalnız yanlış ve boş soruların konularıdır. Karnede konu dökümü yoksa boş dizi bırak.
+Konu grupları:
+${G}`, { images, modelTier: "default" })).text;
+  return mergeExam(E, JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)));
+}
