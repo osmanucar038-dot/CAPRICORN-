@@ -52,6 +52,14 @@ const TR=[
  {n:"Sosyal",f:i=>["Sosyal","Tarih","Felsefe"].includes(i.d),p:["Sosyal branş"],s:"sos"}];
 const PDERS=["Geometri","TYT Matematik","Problem","AYT Matematik","TYT Fizik","AYT Fizik","TYT Kimya","AYT Kimya","TYT Biyoloji","AYT Biyoloji","Branş (2 Bio + 1 Kim)","Sosyal branş","Türkçe / Paragraf","Dil bilgisi","Coğrafya","Deneme","Deneme analizi","Defter tekrarı","Fetih testi","Diğer"];
 
+/* Okunan belgeyi düzene sokar; veritabanına yazmaz. Bozuk satırlar atılır.
+   Durumu Yanlış ya da Boş olmayan kayıt, tabloda o denemenin yanlışı varsa yanlış sayılır. */
+const obs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object"&&!Array.isArray(x)):[];
+function norm(c,v){v={...v};
+  if(c==="exams"){v.name=String(v.name||"Adsız");v.kind=v.kind||"BRANS";v.scores=obs(v.scores).filter(s=>s.ders);const df=sum(v.scores,s=>+s.y||0)?"Yanlış":"Boş";v.mistakes=obs(v.mistakes).filter(m=>m.ders).map(m=>({...m,grup:m.grup||m.konu||"Diğer",konu:m.konu||m.grup||"Diğer",adet:+m.adet||1,durum:m.durum==="Yanlış"||m.durum==="Boş"?m.durum:df}))}
+  if(c==="log"){if("items"in v)v.items=obs(v.items).map(i=>({tur:"diğer",s:"",d:"",soru:0,dk:0,sure:0,brans:0,sonuc:"",...i,raw:String(i.raw||i.d||"Kayıt")}));if("lines"in v)v.lines=Array.isArray(v.lines)?v.lines.map(String):[]}
+  if(c==="plan")v.blocks=obs(v.blocks);
+  return v}
 /* deneme hesapları */
 const NET=(d,y)=>(+d||0)-(+y||0)*.25;
 const exNet=e=>sum(e.scores,s=>NET(s.d,s.y)),exQ=e=>sum(e.scores,s=>s.soru),exYB=e=>sum(e.scores,s=>(+s.y||0)+(+s.b||0)),exMiss=e=>sum(e.mistakes,m=>m.adet);

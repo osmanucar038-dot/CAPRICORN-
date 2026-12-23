@@ -25,6 +25,6 @@ function fail(t,s){$("main").innerHTML=`<div class="load"><h2 style="color:var(-
     /* yazımı süren belgede ekrandaki yeni hali korunur */
     for(const p in PEND)if(p.startsWith(c+"/")){const id=p.slice(c.length+1),k=D.findIndex(d=>d[0]===id);if(k>=0)D.splice(k,1);if(PEND[p].v)D.push([id,PEND[p].v])}
     if(c==="meta"){const m=Object.fromEntries(D);S.cfg={series:[],...(m.config||{})};S.app=m.app||{};S.space=m.space||null;let l=null;try{l=localStorage.getItem("corpus2-mode")}catch(e){}if(!l&&S.app.mode)setMode(S.app.mode)}
-    else{const L=D.map(([id,v])=>c==="log"||c==="plan"?{...v,date:id}:{...v,id});if(c==="exams")L.forEach(e=>{e.scores=e.scores||[];e.mistakes=e.mistakes||[]});S[COL[c]]=c==="log"?L.sort((a,b)=>a.date.localeCompare(b.date)):L}
+    else{const L=D.map(([id,v])=>c==="log"||c==="plan"?{...norm(c,v),date:id}:{...norm(c,v),id}).filter(e=>c!=="exams"||e.scores.length);S[COL[c]]=c==="log"?L.sort((a,b)=>a.date.localeCompare(b.date)):L}
     got.add(c);if(!s.metadata?.fromCache)live.add(c);S.live=live.size===need.length;
     if(got.size===need.length&&!S.ready){clearTimeout(tm);S.ready=true;route()}else changed()},e=>{console.warn(c,e);if(!S.ready){clearTimeout(tm);fail("Veri okunamadı","Bu kayıtlar yalnızca sahibine açık.")}else{S.live=false;toast("Bağlantı koptu, sayfayı yenile")}}))})();
