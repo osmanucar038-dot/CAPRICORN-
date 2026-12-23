@@ -117,7 +117,7 @@ const lastAvg=(k,d,n=3)=>{const v=exOf(k).map(e=>d?dersNet(e,d):exNet(e)).filter
 const yks=()=>S.app.yks||YKS;
 /* TYT ilk gün, AYT ertesi gün */
 const yksTxt=()=>{const d=diffD(yks(),today());return d>1?`YKS'ye ${d} gün`:d===1?"Yarın TYT":d===0?"Bugün TYT, yarın AYT":d===-1?"Bugün AYT":""};
-/* hafta */
+/* hafta; bitmemiş haftada günlük ortalama yalnız geçen günlere bölünür */
 function week(w){const e=addD(w,6),D=S.log.filter(d=>d.date>=w&&d.date<=e),n=diffD(today(),w);const inW=x=>x&&x>=w&&x<=e;
   const tr=TR.map(x=>({n:x.n,q:0,dk:0,hit:false}));D.forEach(d=>(d.items||[]).forEach(i=>{const k=trk(i);if(k>=0){tr[k].q+=iSoru(i);tr[k].dk+=+i.dk||0;tr[k].hit=true}}));
   const P=S.plans.filter(p=>inW(p.date));P.forEach(p=>(p.blocks||[]).forEach(b=>b.done&&TR.forEach((x,k)=>{if(x.p.includes(b.ders))tr[k].hit=true})));
@@ -125,10 +125,10 @@ function week(w){const e=addD(w,6),D=S.log.filter(d=>d.date>=w&&d.date<=e),n=dif
   ex.forEach(x=>x.kind==="BRANS"&&TR.forEach((t,k)=>{if(t.s===x.series)tr[k].hit=true}));
   let fh=0;S.exams.forEach(x=>x.mistakes.forEach(m=>(m.testler||[]).forEach(z=>inW(z.date)&&fh++)));
   const min=sum(D,d=>d.min),en=D.filter(d=>d.enerji).map(d=>d.enerji);
-  return{w,e,D,min,soru:sum(D,dSoru),vid:sum(D,dVid),work:D.filter(d=>d.min).length,avg:Math.round(min/7),live:n>=0&&n<7,tr,ex,fh,plan:B.length?B.filter(b=>b.done).length/B.length:null,planN:B.length,en:en.length?avg(en):null,best:D.filter(d=>d.min).sort((a,b)=>b.min-a.min)[0]}}
+  return{w,e,D,min,soru:sum(D,dSoru),vid:sum(D,dVid),work:D.filter(d=>d.min).length,avg:Math.round(min/(n>=0&&n<7?Math.max(1,n+(logOf(today())?.min?1:0)):7)),live:n>=0&&n<7,tr,ex,fh,plan:B.length?B.filter(b=>b.done).length/B.length:null,planN:B.length,en:en.length?avg(en):null,best:D.filter(d=>d.min).sort((a,b)=>b.min-a.min)[0]}}
 const weekText=w=>{const L=m=>`${Math.floor(m/60)} Saat ${m%60} Dakika`;return`Hafta Özeti (${wkName(w.w).replace("–","-")}):\nToplam Soru Sayısı: ${nf(w.soru)} Soru\nToplam Video/Koçluk Dakikası: ${nf(w.vid)} Dakika\nToplam Saat: ${L(w.min)}\nGünlük Ortalama Çalışma: ${L(w.avg)}`};
 /* öneri: önce atlanan ders, sonra bekleyen tekrar, sonra işlenen konular */
-function suggest(){const L=[],G=gaps();G.list.filter(g=>g.late).sort((a,b)=>b.gap-a.gap).forEach(g=>L.push({ders:g.n,is:`${g.gap} gündür çalışılmadı. Kısa bir blok yeter.`}));
+function suggest(){const L=[],G=gaps();G.list.filter(g=>g.late).sort((a,b)=>b.gap-a.gap).forEach(g=>L.push({ders:TR.find(x=>x.n===g.n).p[0],is:`${g.gap} gündür çalışılmadı. Kısa bir blok yeter.`}));
   const q=dfDue().length;if(q)L.push({ders:"Defter tekrarı",is:`${q} soru bugün tekrar bekliyor.`});
   Object.entries(S.cfg.topics||{}).filter(([,t])=>t.s==="Çalışıyorum").forEach(([k,t])=>{const[s,d,g]=k.split("|");L.push({ders:d==="Geometri"?d:`${s} ${d}`,is:`${g}${t.n?". "+t.n:""}`})});
   const f=fhSt(fhList("hepsi"));if(f.t>f.d)L.push({ders:"Fetih testi",is:`${f.t-f.d} yanlış test bekliyor.`});return L}
@@ -141,17 +141,17 @@ function toast(t,undo){const e=$("toast");e.innerHTML=`<span>${esc(t)}</span>${u
   try{e.popover="manual";if(e.matches(":popover-open"))e.hidePopover();e.showPopover()}catch(x){}
   requestAnimationFrame(()=>e.classList.add("on"));clearTimeout(tT);tT=setTimeout(()=>e.classList.remove("on"),undo?6000:Math.max(2400,t.length*70))}
 /* önce ekranda uygula, sonra yaz; aynı belgeye yazımlar sıraya girer */
-const Q={},PEND={};
+const Q={},PEND={},SRV={}; /* SRV: yazım sürerken, en son gerçekten kaydedilmiş hal */
 function local(p,data){const[c,i]=p.split("/");if(c==="meta"){const v=data||{};if(i==="config")S.cfg={series:[],...v};else if(i==="app")S.app=v;else S.space=data;return}
   const day=c==="log"||c==="plan",k=COL[c],L=S[k].filter(x=>(day?x.date:x.id)!==i);if(data)L.push(day?{...data,date:i}:{...data,id:i});S[k]=c==="log"?L.sort((a,b)=>a.date.localeCompare(b.date)):L}
 async function put(path,data,msg,undo){
   if(!S.db||!S.live){toast("Bağlantı yok, kaydedilmedi");return false}
   const old=cur(path),was=old&&Object.keys(old).length?clone(old):null;
   const v=data===null?null:clone({...data,updatedAt:new Date().toISOString(),updatedBy:"konsol"});
-  local(path,v);const me=PEND[path]={v};changed();const end=()=>{if(PEND[path]===me)delete PEND[path]};
+  if(!PEND[path])SRV[path]=was;local(path,v);const me=PEND[path]={v};changed();const end=()=>{if(PEND[path]===me)delete PEND[path]};
   const w=(Q[path]||Promise.resolve()).then(()=>{const d=S.db.doc(path);return v===null?d.delete():d.set(v)});Q[path]=w.catch(()=>{});
-  try{await w;end();if(msg)toast(msg,undo?()=>put(path,was,"Geri alındı"):null);return true}
-  catch(e){if(PEND[path]===me){end();local(path,was)}changed();toast("Kaydedilemedi. Tekrar dene.");console.warn(path,e);return false}}
+  try{await w;SRV[path]=v;end();if(msg)toast(msg,undo?()=>put(path,was,"Geri alındı"):null);return true}
+  catch(e){if(PEND[path]===me){end();local(path,SRV[path])}changed();toast("Kaydedilemedi. Tekrar dene.");console.warn(path,e);return false}}
 const cfgSet=(p,msg,undo)=>put("meta/config",{...S.cfg,...p},msg,undo),appSet=(p,msg)=>put("meta/app",{...S.app,...p},msg);
 
 /* ---------- arayüz yardımcıları ---------- */
