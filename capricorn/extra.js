@@ -87,7 +87,7 @@ function effortCard() {
   if (!T || !M) return "";
   const n = k => Math.min(3, exOf(k).length);
   const low = L.filter(x => x.miss / M > 0.1 && x.miss / M > x.q / T * 1.8).sort((a, b) => b.miss / M - a.miss / M);
-  return `<section class="card"><p class="cap">Emek ve kayıp<span class="fn">son 30 gün</span></p><table class="ek"><thead><tr><th scope="col">Ders</th><th scope="col">Çözülen</th><th scope="col">Kaçan</th></tr></thead><tbody>${[...L].sort((a, b) => b.miss - a.miss).map(x => `<tr><th scope="row">${x.n}</th><td>${nf(x.q)}<small>%${Math.round(x.q / T * 100)}</small></td><td>${x.miss}<small>/ ${x.of}</small></td></tr>`).join("")}</tbody></table><p class="fn" style="margin-top:12px">${low.length ? `Kayıptaki payı, çözülen sorudaki payından belirgin yüksek: ${low.map(x => x.n).join(", ")}. ` : ""}Kaçan, son ${n("TYT")} TYT ve son ${n("AYT")} AYT'deki yanlış ve boş sayısıdır.</p></section>`;
+  return `<section class="card"><p class="cap">Emek ve kayıp<span class="fn">son 30 gün</span></p><div class="ekw" tabindex="0" role="group" aria-label="Emek ve kayıp tablosu"><table class="ek"><thead><tr><th scope="col">Ders</th><th scope="col">Çözülen</th><th scope="col">Kaçan</th></tr></thead><tbody>${[...L].sort((a, b) => b.miss - a.miss).map(x => `<tr><th scope="row">${x.n}</th><td>${nf(x.q)}<small>%${Math.round(x.q / T * 100)}</small></td><td>${x.miss}<small>/ ${x.of}</small></td></tr>`).join("")}</tbody></table></div><p class="fn" style="margin-top:12px">${low.length ? `Kayıptaki payı, çözülen sorudaki payından belirgin yüksek: ${low.map(x => x.n).join(", ")}. ` : ""}Kaçan, son ${n("TYT")} TYT ve son ${n("AYT")} AYT'deki yanlış ve boş sayısıdır.</p></section>`;
 }
 
 /* Sohbete yapıştırılacak durum raporu */
