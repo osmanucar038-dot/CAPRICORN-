@@ -38,9 +38,9 @@ A.goprio = () => { S.kMode = "oncelik"; if (S.view === "konu") render(); else lo
 
 /* Hata kodu dağılımı */
 function hkCard(L) {
-  const n = HK.map(h => sum(L.flatMap(e => e.mistakes).filter(m => m.hk === h[0]), m => m.adet)), t = sum(n), all = sum(L, exMiss);
-  if (!t) return "";
-  return `<section class="card"><p class="cap">Neden kaçtı?<span class="fn">${t}/${all} soru kodlu</span></p><div class="gl">${HK.map((h, i) => n[i] ? `<div><p>${h[1]}<span class="mut">${n[i]}</span></p><div class="bar"><i style="width:${n[i] / Math.max(...n) * 100}%"></i></div></div>` : "").join("")}</div></section>`;
+  const n = HK.map(h => sum(L.flatMap(e => e.mistakes).filter(m => m.hk === h[0]), m => m.adet)), t = sum(n), all = sum(L, exMiss), rest = noHk(L).length;
+  if (!all) return "";
+  return `<section class="card"><p class="cap">Neden kaçtı?<span class="fn">${t}/${all} soru kodlu</span></p>${t ? `<div class="gl">${HK.map((h, i) => n[i] ? `<div><p>${h[1]}<span class="mut">${n[i]}</span></p><div class="bar"><i style="width:${n[i] / Math.max(...n) * 100}%"></i></div></div>` : "").join("")}</div>` : `<p class="mut">Yanlışları kodladıkça nedenler burada görünür.</p>`}${rest ? `<div class="bts" style="margin-top:14px"><button class="b" data-a="kodla~${L[0].kind}">Hızlı kodla<span class="mut">${rest}</span></button></div>` : ""}</section>`;
 }
 
 /* Genel arama: konu, yanlış, deneme, ajanda, plan, defter */
@@ -97,6 +97,7 @@ function report() {
     const X = exOf(k).slice(-5); if (!X.length) continue;
     L.push("", `${k} netleri: ${X.map(e => `${e.name} ${f2(exNet(e))}`).join(", ")}${goalT(k) ? `. Hedef ${f1(goalT(k))}` : ""}`);
     L.push(`Son ${Math.min(3, X.length)} deneme ortalaması: ${TPL[k].map(([d, n]) => [d, n, lastAvg(k, d)]).filter(x => x[2] != null).map(([d, n, v]) => `${d} ${f2(v)}/${n}`).join(", ")}`);
+    const kn = knownLoss(k); if (kn?.add >= 0.5) L.push(`Biliyorum denen konulardan giden: deneme başına ${f2(kn.add)} net`);
     const P = priority(k).slice(0, 6); if (P.length) L.push("Öncelikli konular:", ...P.map(p => `- ${p.ders}, ${p.grup}: ${p.q} soru, ${prioWhy(p)}${p.t?.s ? `, ${p.t.s}` : ""}`));
   }
   L.push("", `Bu hafta: ${hm(w.min)}, ${nf(w.soru)} soru, ${w.work} çalışma günü`);
@@ -187,3 +188,38 @@ A.basvuru = () => sheet({
 let WL = null;
 async function awake(on) { try { if (on && !WL) { WL = await navigator.wakeLock.request("screen"); WL.addEventListener("release", () => WL = null); } else if (!on && WL) { await WL.release(); WL = null; } } catch (e) { WL = null; } }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && TM?.on && document.querySelector(".tmr")) awake(true); });
+
+/* Hızlı kodla: kodsuz yanlışlar sırayla gelir, tek dokunuş kaydeder ve geçer */
+const noHk = L => [...L].sort((a, b) => byDate(b, a)).flatMap(e => e.mistakes.map((m, i) => [e.id, i, m]).filter(x => !x[2].hk));
+A.kodla = key => {
+  const L = S.exams.filter(e => key === "TYT" || key === "AYT" ? e.kind === key : e.id === key), Qk = noHk(L).map(x => [x[0], x[1]]); let i = 0, n = 0;
+  const s = sheet({ title: "Neden kaçtı?", cls: "full", body: "" });
+  const at = () => { const e = Qk[i] && S.exams.find(x => x.id === Qk[i][0]); return [e, e?.mistakes[Qk[i][1]]]; };
+  const draw = () => { paint(); if (!s.contains(document.activeElement)) s.focus(); };
+  const paint = () => {
+    const [e, m] = at(); if (!m) return s.set(emp("check", Qk.length ? "Liste bitti" : "Kodsuz yanlış yok", n ? `${n} yanlış kodlandı.` : "", `${i ? `<button class="b" data-g="-1">Geri</button> ` : ""}<button class="b p" data-g="x">Tamam</button>`));
+    s.set(`<p class="fn" style="text-align:center">${i + 1}/${Qk.length}</p><div class="bar" style="margin:8px 0 18px"><i style="width:${i / Qk.length * 100}%"></i></div><div class="hd"><h2>${esc(m.konu || m.grup)}</h2><p>${esc([m.ders, m.grup !== m.konu ? m.grup : "", label(e).replace("BRANS ", ""), m.durum].filter(Boolean).join(" · "))}</p></div><div class="kd" style="margin-top:16px">${HK.map(([k, l, c]) => `<button type="button" data-h="${k}" style="--d:${c}" aria-pressed="${m.hk === k}"><b>${k}</b><span style="flex:1">${l}</span></button>`).join("")}</div><div class="bts" style="margin-top:16px"><button class="b l" style="flex:1" data-g="-1" ${i ? "" : "disabled"}>Geri</button><button class="b l" style="flex:1" data-g="1">Geç</button></div>`);
+  };
+  const code = async k => { const [e, m] = at(); if (!m) return; const p = Qk[i], had = m.hk; const w = exSave(p[0], x => { x.mistakes[p[1]].hk = k; }); if (!had) n++; i++; draw(); if (!await w) { if (!had) n--; i = Qk.indexOf(p); draw(); } };
+  s.body.onclick = ev => { const D = ev.target.closest("button")?.dataset; if (!D) return; if (D.h) code(D.h); else if (D.g === "x") s.close(); else if (D.g) { i = Math.max(0, i + +D.g); draw(); } };
+  s.addEventListener("keydown", ev => { const k = HK[+ev.key - 1]?.[0] || HK.find(h => low(h[0]) === low(ev.key))?.[0]; if (k) { ev.preventDefault(); code(k); } else if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { i = Math.min(Qk.length, Math.max(0, i + (ev.key === "ArrowRight" ? 1 : -1))); draw(); } });
+  draw();
+};
+
+/* klavye: / arama, n ekle, 1–5 sekmeler */
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || !S.ready || document.querySelector("dialog[open]") || e.target.matches("input,textarea,select")) return;
+  if (e.key === "/") { e.preventDefault(); A.search(); } else if (e.key === "n") { e.preventDefault(); A.add(); } else if (NAV[+e.key - 1]) location.hash = NAV[+e.key - 1][0];
+});
+
+/* Bildiğin konulardan giden net: yanlış 1,25, boş 1 net sayılır */
+function knownLoss(k) {
+  const L = exOf(k).slice(-3), D = {}; if (!L.length) return null;
+  L.forEach(e => e.mistakes.forEach(m => { if (tget(k, m.ders, m.grup)?.s === "Biliyorum") D[m.ders] = (D[m.ders] || 0) + (+m.adet || 0) * (m.durum === "Yanlış" ? 1.25 : 1); }));
+  const T = Object.entries(D).map(([d, v]) => [d, v / L.length]).sort((a, b) => b[1] - a[1]);
+  return { n: L.length, now: avg(L.map(exNet)), add: sum(T, x => x[1]), T };
+}
+function knownCard(k) {
+  const x = knownLoss(k); if (!x || x.add < 0.5) return "";
+  return `<section class="card" style="margin-top:16px"><p class="cap">Bildiğin konulardan giden<span class="fn">son ${x.n} deneme</span></p><p style="font:700 28px/34px var(--round)">${f2(x.add)} <small class="mut" style="font:500 15px var(--font)">net, deneme başına</small></p><p class="mut" style="margin-top:4px">Biliyorum dediğin konular kaçmasaydı ortalaman ${f2(x.now)} yerine ${f2(x.now + x.add)} olurdu. En çok: ${x.T.slice(0, 3).map(([d, v]) => `${esc(d)} ${f2(v)}`).join(", ")}.</p></section>`;
+}
